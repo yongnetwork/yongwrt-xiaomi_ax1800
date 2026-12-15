@@ -1,8 +1,12 @@
+![Yongwrt for Xiaomi AX1800](https://www.getpicion.com/wp-content/uploads/2026/12/image-9.png)
+
 # Yongwrt for Xiaomi AX1800
 
 小米 AX1800(RM1800,IPQ6000)的 Yongwrt 固件源码，基于 [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) openwrt-25.12 分支(上游提交 `3a0f609352e0`)。原 ImmortalWrt 说明见 [README-ImmortalWrt.md](README-ImmortalWrt.md)。
 
 本仓库只有固件源码，不含 U-Boot。
+
+**刷机教程:<https://www.getpicion.com/archives/6107>**
 
 ## 硬件
 
