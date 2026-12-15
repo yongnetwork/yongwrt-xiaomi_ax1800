@@ -1,93 +1,88 @@
-<img src="https://avatars.githubusercontent.com/u/53193414?s=200&v=4" alt="logo" width="200" height="200" align="right">
+# Yongwrt for Xiaomi AX1800
 
-# Project ImmortalWrt
+小米 AX1800(RM1800,IPQ6000)的 Yongwrt 固件源码，基于 [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) openwrt-25.12 分支(上游提交 `3a0f609352e0`)。原 ImmortalWrt 说明见 [README-ImmortalWrt.md](README-ImmortalWrt.md)。
 
-ImmortalWrt is a fork of [OpenWrt](https://openwrt.org), with more packages ported, more devices supported, default optimized profiles and localization modifications for mainland China users.<br/>
-Compared to upstream, we allow to use (non-upstreamable) modifications/hacks to provide better feature/performance/support.
+本仓库只有固件源码，不含 U-Boot。
 
-Default login address: http://192.168.1.1 or http://immortalwrt.lan, username: __root__, password: _none_.
+## 硬件
 
-## Download
-Built firmware images are available for many architectures and come with a package selection to be used as WiFi home router. To quickly find a factory image usable to migrate from a vendor stock firmware to ImmortalWrt, try the *Firmware Selector*.
+| 项目 | 规格 |
+| --- | --- |
+| SoC | Qualcomm IPQ6000,4 核 Cortex-A53 |
+| 内存 | 256 MiB |
+| 闪存 | 128 MiB NAND |
+| 交换芯片 | QCA8075 |
+| 无线 | IPQ6018 内置 ath11k,2.4 GHz + 5 GHz |
+| 网口 | LAN1-3 + WAN,全千兆 |
+| 灯 | 系统 蓝/黄(GPIO 29/30),网络 蓝/黄(GPIO 31/32) |
+| 按键 | Reset(GPIO 19) |
 
-- [ImmortalWrt Firmware Selector](https://firmware-selector.immortalwrt.org/)
+## 改动
 
-If your device is supported, please follow the **Info** link to see install instructions or consult the support resources listed below.
+- **设备支持**:`ipq6000-xiaomi-ax1800.dts`,按原厂 MIBIB 读分区(smem-part)。q6_region 缩到 40 MiB,ath11k 用内存模式 2(和原厂一样),系统多留出内存。
+- **网口和 MAC**:LAN/WAN 的 MAC 地址从 ART 分区 0x6/0x18 读，和原厂 `getmac` 一致。无线 MAC 已在校准数据里，不再改写。
+- **无线**:新增 `ipq-wifi-xiaomi_ax1800` 板级数据，由原厂 `bdwlan.bin` 转换而来。
+- **灯**:WAN 灯跟随网口速率,1000M 亮蓝灯,10/100M 亮黄灯。
+- **升级**:`sysupgrade` 走 `nand_do_upgrade`。U-Boot 环境变量是 64 KiB,`fw_printenv` 和 `fw_setenv` 可以直接用。
+- **默认主机名**:Yongwrt。
+- **内核模块源**:新增 `CONFIG_KMODS_REPO` 选项，镜像里的 kmods 源指向自建仓库，见下文。
+- **ath11k**:改小数据通路的环形缓冲区(AX1800 是 256 MiB 内存，用最小一档)，另加一组崩溃恢复修复补丁(`package/kernel/mac80211/patches/ath11k/95x-96x`)。
 
-## Development
-To build your own firmware you need a GNU/Linux, BSD or macOS system (case sensitive filesystem required). Cygwin is unsupported because of the lack of a case sensitive file system.<br/>
+源码树里还有同一作者其他 qualcommax 机型(AX3000、AX6000、AX3000T 等)的改动。它们和 AX1800 共用内核补丁，所以一起保留。
 
-  ### Requirements
-  To build with this project, Debian 11 is preferred. And you need use the CPU based on AMD64 architecture, with at least 4GB RAM and 25 GB available disk space. Make sure the __Internet__ is accessible.
+## 实测
 
-  The following tools are needed to compile ImmortalWrt, the package names vary between distributions.
+已刷入闪存实测(2026-12-03):
 
-  - Here is an example for Debian/Ubuntu users:<br/>
-    - Method 1:
-      <details>
-        <summary>Setup dependencies via APT</summary>
+| 测速 | 下载 / 上传(Mbps) | 路由器 CPU 占用 |
+| --- | --- | --- |
+| 有线 | 409.02 / 48.15 | 4-14% |
+| 5 GHz | 329.99 / 45.13 | 5-34% |
+| 2.4 GHz | 125.21 / 43.32 | 3-10% |
 
-        ```bash
-        sudo apt update -y
-        sudo apt full-upgrade -y
-        sudo apt install -y ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential \
-          bzip2 ccache clang cmake cpio curl device-tree-compiler ecj fastjar flex gawk gettext gcc-multilib \
-          g++-multilib git gnutls-dev gperf haveged help2man intltool lib32gcc-s1 libc6-dev-i386 libelf-dev \
-          libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libpython3-dev \
-          libreadline-dev libssl-dev libtool libyaml-dev libz-dev lld llvm lrzsz mkisofs msmtp nano \
-          ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-ply python3-docutils \
-          python3-pyelftools qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo uglifyjs \
-          upx-ucl unzip vim wget xmlto xxd zlib1g-dev zstd
-        ```
-      </details>
-    - Method 2:
-      ```bash
-      sudo bash -c 'bash <(curl -s https://build-scripts.immortalwrt.org/init_build_environment.sh)'
-      ```
+网页刷入 factory 镜像、保留配置 sysupgrade 都已测过。无线固件版本 WLAN.HK.2.5.0.1,开机后可用内存约 172 MiB。
 
-  Note:
-  - Do everything as an unprivileged user, not root, without sudo.
-  - Using CPUs based on other architectures should be fine to compile ImmortalWrt, but more hacks are needed - No warranty at all.
-  - You must __not__ have spaces or non-ascii characters in PATH or in the work folders on the drive.
-  - If you're using Windows Subsystem for Linux (or WSL), removing Windows folders from PATH is required, please see [Build system setup WSL](https://openwrt.org/docs/guide-developer/build-system/wsl) documentation.
-  - Using macOS as the host build OS is __not__ recommended. No warranty at all. You can get tips from [Build system setup macOS](https://openwrt.org/docs/guide-developer/build-system/buildroot.exigence.macosx) documentation.
-  - For more details, please see [Build system setup](https://openwrt.org/docs/guide-developer/build-system/install-buildsystem) documentation.
+## 编译
 
-  ### Quickstart
-  1. Run `git clone -b <branch> --single-branch --filter=blob:none https://github.com/immortalwrt/immortalwrt` to clone the source code.
-  2. Run `cd immortalwrt` to enter source directory.
-  3. Run `./scripts/feeds update -a` to obtain all the latest package definitions defined in feeds.conf / feeds.conf.default
-  4. Run `./scripts/feeds install -a` to install symlinks for all obtained packages into package/feeds/
-  5. Run `make menuconfig` to select your preferred configuration for the toolchain, target system & firmware packages.
-  6. Run `make` to build your firmware. This will download all sources, build the cross-compile toolchain and then cross-compile the GNU/Linux kernel & all chosen applications for your target system.
+需要 Linux 编译环境，依赖和 ImmortalWrt 官方要求相同。
 
-  ### Related Repositories
-  The main repository uses multiple sub-repositories to manage packages of different categories. All packages are installed via the OpenWrt package manager called opkg. If you're looking to develop the web interface or port packages to ImmortalWrt, please find the fitting repository below.
-  - [LuCI Web Interface](https://github.com/immortalwrt/luci): Modern and modular interface to control the device via a web browser.
-  - [ImmortalWrt Packages](https://github.com/immortalwrt/packages): Community repository of ported packages.
-  - [OpenWrt Routing](https://github.com/openwrt/routing): Packages specifically focused on (mesh) routing.
-  - [OpenWrt Video](https://github.com/openwrt/video): Packages specifically focused on display servers and clients (Xorg and Wayland).
+```sh
+git clone https://github.com/yongnetwork/yongwrt-xiaomi_ax1800.git
+cd yongwrt-xiaomi_ax1800
+./scripts/feeds update -a
+./scripts/feeds install -a
+cp xiaomi_ax1800.diffconfig .config
+make defconfig
+make download -j8
+make -j$(nproc) IGNORE_ERRORS=m
+```
 
-## Support Information
-For a list of supported devices see the [OpenWrt Hardware Database](https://openwrt.org/supported_devices)
-  ### Documentation
-  - [Quick Start Guide](https://openwrt.org/docs/guide-quick-start/start)
-  - [User Guide](https://openwrt.org/docs/guide-user/start)
-  - [Developer Documentation](https://openwrt.org/docs/guide-developer/start)
-  - [Technical Reference](https://openwrt.org/docs/techref/start)
+产物在 `bin/targets/qualcommax/ipq60xx/`:
 
-  ### Support Community
-  - Support Chat: group [@ctcgfw_openwrt_discuss](https://t.me/ctcgfw_openwrt_discuss) on [Telegram](https://telegram.org/).
-  - Support Chat: group [#immortalwrt](https://matrix.to/#/#immortalwrt:matrix.org) on [Matrix](https://matrix.org/).
+- `*-xiaomi_ax1800-initramfs-uImage.itb`:内存启动用
+- `*-xiaomi_ax1800-squashfs-factory.ubi`:首次刷入用
+- `*-xiaomi_ax1800-squashfs-sysupgrade.bin`:在系统里升级用
 
-## License
-ImmortalWrt is licensed under [GPL-2.0-only](https://spdx.org/licenses/GPL-2.0-only.html).
+关于 `xiaomi_ax1800.diffconfig`:
 
-## Acknowledgements
-<table>
-  <tr>
-    <td><a href="https://dlercloud.com/"><img src="https://user-images.githubusercontent.com/22235437/111103249-f9ec6e00-8588-11eb-9bfc-67cc55574555.png" width="183" height="52" border="0" alt="Dler Cloud"></a></td>
-    <td><a href="https://www.jetbrains.com/"><img src="https://resources.jetbrains.com/storage/products/company/brand/logos/jb_square.png" width="120" height="120" border="0" alt="JetBrains Black Box Logo logo"></a></td>
-    <td><a href="https://sourceforge.net/"><img src="https://sourceforge.net/sflogo.php?type=17&group_id=3663829" alt="SourceForge" width=200></a></td>
-  </tr>
-</table>
+- 它开了 `CONFIG_ALL_KMODS`,会把全部内核模块(1100 多个)都编出来，耗时很长。只想要固件镜像的话，删掉这一行。
+- 有几个 NSS 相关的模块编译不过，所以要加 `IGNORE_ERRORS=m` 跳过。
+- `CONFIG_KMODS_REPO` 指向作者发布的内核模块源。只有内核 vermagic 完全一致的固件(`0aa159b4…`)才能装那里的模块。自己编的固件 vermagic 一般不同，请删掉这一行，或者改成你自己的源。发布脚本是 [scripts/publish-kmods.sh](scripts/publish-kmods.sh)。
+
+当时编译用的 feeds 版本:
+
+| feed | 提交 |
+| --- | --- |
+| packages | `84bd86384928` |
+| luci | `d6167ea0645c` |
+| routing | `cc66db23430a` |
+| telephony | `2618106d5846` |
+
+## 默认设置
+
+- 管理地址 `192.168.1.1`,用户 `root`,无密码
+- 主机名 `Yongwrt`
+
+## 许可
+
+和 OpenWrt / ImmortalWrt 一样，以 GPL-2.0 发布，见 [COPYING](COPYING)。

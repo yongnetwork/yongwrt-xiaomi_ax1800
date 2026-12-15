@@ -1,0 +1,10 @@
+CONFIG_TARGET_qualcommax=y
+CONFIG_TARGET_qualcommax_ipq60xx=y
+CONFIG_TARGET_qualcommax_ipq60xx_DEVICE_xiaomi_ax1800=y
+CONFIG_ALL_KMODS=y
+# CONFIG_FEED_video is not set
+CONFIG_KMODS_REPO="https://pub-8f420f5d71844883a405d626739a0f4c.r2.dev"
+CONFIG_PACKAGE_kmod-crypto-acompress=y
+CONFIG_PACKAGE_kmod-lib-lzo=y
+CONFIG_PACKAGE_kmod-zram=y
+CONFIG_PACKAGE_zram-swap=y
